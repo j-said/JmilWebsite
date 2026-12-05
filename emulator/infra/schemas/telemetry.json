@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Telemetry",
+  "description": "One measurement of one drone sensor. Mirrors functions/common/telemetry.py:validate.",
+  "type": "object",
+  "required": ["sensor_id", "sensor_type", "value", "unit", "location", "measured_at"],
+  "properties": {
+    "sensor_id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$" },
+    "sensor_type": { "type": "string", "enum": ["altitude", "battery", "airspeed", "camera"] },
+    "value": { "type": "number" },
+    "unit": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "location": {
+      "type": "object",
+      "required": ["lat", "lon"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "measured_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "drone_id": { "type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$" },
+    "mavlink": { "type": "string", "maxLength": 1024 },
+    "object_key": { "type": "string", "maxLength": 512 }
+  }
+}
