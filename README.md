@@ -39,6 +39,8 @@ compose.yaml, .env.example     локальний запуск
 | GET, POST  | `/api/v1/orders`, `/orders/{id}`                         | так  | замовлення користувача                   |
 | GET        | `/api/v1/news`, `/news/{id}`                             |      | новини                                   |
 
+Сторінка `/missions` показує живу телеметрію флоту дронів з лабораторної №3 (окремий serverless API, адреса — `VITE_MISSIONS_API_URL`).
+
 Без токена захищені ендпоінти повертають `401`. Демо-користувач: `demo@jmil.dev` / `demo12345`.
 
 ## Локальний запуск
@@ -145,5 +147,9 @@ CloudWatch Logs (`/ecs/jmil-api`), дашборд `jmil-dashboard` (запити
 | 6*. Безпека доступу  | JWT, `401` без токена                 |
 | 7*. Моніторинг       | логи, дашборд, алерти                 |
 | 8*. Документація API | `/api/docs`                           |
+
+## Лабораторна робота №3
+
+Serverless-конвеєр телеметрії дронів (MAVLink через HTTPS і MQTT → SQS → Lambda → Aurora/DynamoDB/S3) — у каталозі [`emulator/`](emulator/README.md).
 
 Автор: J-Said
