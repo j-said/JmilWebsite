@@ -5,23 +5,12 @@ import os
 import uuid
 from datetime import UTC, datetime
 
-import boto3
-from botocore.config import Config
-
 from common.http import error, response
+from common.store import s3_client
 from common.telemetry import ID_RE, MAX_IMAGE_BYTES
 
 ALLOWED_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 UPLOAD_URL_TTL = int(os.environ.get("UPLOAD_URL_TTL", "300"))
-
-_s3 = None
-
-
-def _client():
-    global _s3
-    if _s3 is None:
-        _s3 = boto3.client("s3", config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
-    return _s3
 
 
 def handler(event, context):
@@ -44,7 +33,7 @@ def handler(event, context):
 
     now = datetime.now(UTC)
     key = f"camera/{sensor_id}/{now:%Y/%m/%d/%H%M%S}-{uuid.uuid4().hex[:12]}.{ALLOWED_TYPES[content_type]}"
-    post = _client().generate_presigned_post(
+    post = s3_client().generate_presigned_post(
         Bucket=os.environ["MEDIA_BUCKET"],
         Key=key,
         Fields={"Content-Type": content_type},

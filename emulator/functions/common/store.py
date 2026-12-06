@@ -9,6 +9,7 @@ from functools import cache
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from botocore.config import Config
 
 from .db import DataApi
 from .telemetry import Reading, format_timestamp, parse_timestamp
@@ -109,7 +110,7 @@ class ReadingStore:
                     "lon": r.lon,
                     "object_key": r.object_key,
                 }
-                for r in latest.values()
+                for r in sorted(latest.values(), key=lambda r: r.sensor_id)
             ],
         )
         self.db.execute_many(
@@ -135,7 +136,7 @@ class ReadingStore:
                     "transport": r.transport,
                     "message_id": r.message_id,
                 }
-                for r in readings
+                for r in sorted(readings, key=lambda r: (r.sensor_id, r.measured_at))
             ],
         )
 
@@ -211,5 +212,10 @@ def default_window(hours: int = 1) -> tuple[datetime, datetime]:
 
 
 @cache
+def s3_client():
+    return boto3.client("s3", config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
+
+
+@cache
 def clients() -> tuple[ReadingStore, RawStore | None, object]:
-    return ReadingStore(DataApi.from_env()), RawStore.from_env(), boto3.client("s3")
+    return ReadingStore(DataApi.from_env()), RawStore.from_env(), s3_client()

@@ -54,7 +54,7 @@ Docker:
 
 ```bash
 docker build -t jmil-drone-emulator .
-docker run --rm --env-file .env -v "$PWD/certs:/app/certs:ro" jmil-drone-emulator
+docker run --rm --user "$(id -u)" --env-file .env -v "$PWD/certs:/app/certs:ro" jmil-drone-emulator
 docker run --rm --env-file .env jmil-drone-emulator --duration 60 --poison 3 --invalid 2   # демо DLQ і 400
 docker run --rm jmil-drone-emulator --sample                                               # приклад повідомлень
 ```

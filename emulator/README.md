@@ -71,7 +71,7 @@ VITE_MISSIONS_API_URL=$(terraform -chdir=emulator/infra output -raw api_url) npm
 ```bash
 scripts/emulator-env.sh http                     # або mqtt
 docker build -t jmil-drone-emulator drone
-docker run --rm --env-file drone/.env -v "$PWD/drone/certs:/app/certs:ro" jmil-drone-emulator   # 600 с і зупинка
+docker run --rm --user "$(id -u)" --env-file drone/.env -v "$PWD/drone/certs:/app/certs:ro" jmil-drone-emulator   # 600 с і зупинка
 
 aws logs tail /aws/lambda/jmil-iot-processor --follow --format short       # обробка в реальному часі
 API=$(terraform -chdir=infra output -raw api_url)

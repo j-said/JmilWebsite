@@ -4,7 +4,6 @@ import asyncio
 import json
 import logging
 import ssl
-import threading
 from pathlib import Path
 
 import httpx
@@ -78,7 +77,6 @@ class MqttTransport:
         self.cfg = cfg
         self.clients = {}
         self.pending: dict[tuple[str, int], asyncio.Future] = {}
-        self.lock = threading.RLock()
         self.loop: asyncio.AbstractEventLoop | None = None
 
     def _tls(self, drone_id: str) -> ssl.SSLContext:
@@ -111,10 +109,7 @@ class MqttTransport:
                 log.warning("%s: MQTT disconnected (%s)", drone_id, reason)
 
             def on_publish(c, userdata, mid, reason, props, drone_id=drone_id):
-                with self.lock:
-                    fut = self.pending.pop((drone_id, mid), None)
-                if fut:
-                    self.loop.call_soon_threadsafe(_resolve, fut, reason)
+                self.loop.call_soon_threadsafe(self._acked, drone_id, mid, reason)
 
             client.on_connect, client.on_disconnect, client.on_publish = on_connect, on_disconnect, on_publish
             client.connect_async(self.cfg.mqtt_endpoint, self.cfg.mqtt_port, keepalive=30)
@@ -127,17 +122,21 @@ class MqttTransport:
     async def send(self, drone_id: str, message: dict) -> None:
         topic = f"{self.cfg.mqtt_topic_root}/{drone_id}/telemetry"
         fut = self.loop.create_future()
-        with self.lock:
-            info = self.clients[drone_id].publish(topic, json.dumps(message, separators=(",", ":")), qos=1)
-            if info.rc != 0:
-                raise SendError(f"publish rc={info.rc}")
-            self.pending[(drone_id, info.mid)] = fut
+        info = self.clients[drone_id].publish(topic, json.dumps(message, separators=(",", ":")), qos=1)
+        if info.rc != 0:
+            raise SendError(f"publish rc={info.rc}")
+        self.pending[(drone_id, info.mid)] = fut
         try:
             await asyncio.wait_for(fut, timeout=10)
         except TimeoutError:
-            with self.lock:
-                self.pending.pop((drone_id, info.mid), None)
             raise SendError("PUBACK timeout") from None
+        finally:
+            self.pending.pop((drone_id, info.mid), None)
+
+    def _acked(self, drone_id: str, mid: int, reason) -> None:
+        fut = self.pending.pop((drone_id, mid), None)
+        if fut:
+            _resolve(fut, reason)
 
     async def close(self) -> None:
         for client in self.clients.values():
