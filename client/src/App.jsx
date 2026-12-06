@@ -13,6 +13,7 @@ import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
 import MarketPage from './pages/MarketPage';
 import EducationPage from './pages/EducationPage';
+import MissionsPage from './pages/MissionsPage';
 import ProductPage from './pages/ProductPage';
 import CheckoutPage from './pages/CheckoutPage';
 import SuccessPage from './pages/SuccessPage';
@@ -53,6 +54,7 @@ export default function App() {
                         <Route path="/news/:id" element={<NewsPostPage />} />
                         <Route path="/about" element={<AboutPage />} />
                         <Route path="/education" element={<EducationPage />} />
+                        <Route path="/missions" element={<MissionsPage />} />
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegisterPage />} />
                         <Route element={<ProtectedRoute />}>
